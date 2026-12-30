@@ -448,7 +448,7 @@
   }
   loadWeather();
 
-  // Subtle ambient wind flow particles
+  // Crisp visible ambient wind flow streaks on Canvas
   const canvas = document.getElementById("windCanvas");
   const ctx = canvas.getContext("2d");
   let particles = [];
@@ -460,42 +460,69 @@
   window.addEventListener("resize", resizeCanvas);
   resizeCanvas();
 
-  for (let i = 0; i < 36; i++) {
-    particles.push({
+  function spawnParticle(randomLife = false) {
+    const maxLife = 90 + Math.random() * 80;
+    return {
       x: Math.random() * canvas.width,
       y: Math.random() * canvas.height,
-      life: Math.random() * 140 + 60,
-      maxLife: 200,
-    });
+      life: randomLife ? Math.random() * maxLife : maxLife,
+      maxLife,
+      scale: 0.75 + Math.random() * 0.65,
+    };
+  }
+
+  for (let i = 0; i < 64; i++) {
+    particles.push(spawnParticle(true));
   }
 
   function animateWind() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     const blowDeg = (windState.dirFromDeg + 180) % 360;
     const rad = ((blowDeg - 90) * Math.PI) / 180;
-    const speedPx = Math.max(0.6, Math.min(3.0, windState.speedKn * 0.13));
-    const dx = Math.cos(rad) * speedPx;
-    const dy = Math.sin(rad) * speedPx;
-    const len = Math.max(12, Math.min(28, speedPx * 10));
+    const ux = Math.cos(rad);
+    const uy = Math.sin(rad);
+    const baseSpeed = Math.max(0.9, Math.min(3.6, windState.speedKn * 0.17));
+    const baseLen = Math.max(24, Math.min(54, baseSpeed * 18));
 
-    ctx.lineWidth = 1.5;
     ctx.lineCap = "round";
     for (const p of particles) {
-      const a = Math.sin((p.life / p.maxLife) * Math.PI) * (currentMode === "night" ? 0.45 : 0.30);
-      ctx.strokeStyle = currentMode === "night" ? `rgba(103, 213, 228, ${a})` : `rgba(232, 99, 67, ${a})`;
+      const fade = Math.sin((p.life / p.maxLife) * Math.PI);
+      const a = fade * (currentMode === "night" ? 0.82 : 0.78);
+      const len = baseLen * p.scale;
+      const x2 = p.x - ux * len;
+      const y2 = p.y - uy * len;
+
+      const grad = ctx.createLinearGradient(p.x, p.y, x2, y2);
+      if (currentMode === "night") {
+        grad.addColorStop(0, `rgba(175, 244, 255, ${a})`);
+        grad.addColorStop(0.55, `rgba(94, 194, 206, ${a * 0.58})`);
+        grad.addColorStop(1, "rgba(94, 194, 206, 0)");
+      } else {
+        grad.addColorStop(0, `rgba(255, 252, 244, ${a})`);
+        grad.addColorStop(0.55, `rgba(246, 239, 226, ${a * 0.52})`);
+        grad.addColorStop(1, "rgba(246, 239, 226, 0)");
+      }
+
+      // Subtle dark backing stroke for crisp legibility over bright patches & water
+      ctx.lineWidth = 3.2;
+      ctx.strokeStyle = `rgba(10, 36, 56, ${a * 0.24})`;
       ctx.beginPath();
       ctx.moveTo(p.x, p.y);
-      ctx.lineTo(p.x - Math.cos(rad) * len, p.y - Math.sin(rad) * len);
+      ctx.lineTo(x2, y2);
       ctx.stroke();
 
-      p.x += dx;
-      p.y += dy;
+      ctx.lineWidth = 2.1;
+      ctx.strokeStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      p.x += ux * baseSpeed * p.scale;
+      p.y += uy * baseSpeed * p.scale;
       p.life -= 1;
-      if (p.life <= 0 || p.x < -30 || p.x > canvas.width + 30 || p.y < -30 || p.y > canvas.height + 30) {
-        p.x = Math.random() * canvas.width;
-        p.y = Math.random() * canvas.height;
-        p.life = Math.random() * 140 + 60;
-        p.maxLife = p.life;
+      if (p.life <= 0 || p.x < -60 || p.x > canvas.width + 60 || p.y < -60 || p.y > canvas.height + 60) {
+        Object.assign(p, spawnParticle(false));
       }
     }
     requestAnimationFrame(animateWind);
