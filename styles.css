@@ -72,14 +72,17 @@ html, body {
 }
 
 .brand-logo {
-  width: 122px;
-  height: auto;
+  height: 118px;
+  width: auto;
   object-fit: contain;
   flex-shrink: 0;
   filter: drop-shadow(0 3px 10px rgba(10, 36, 56, 0.14));
 }
 
-body.mode-night .brand-logo {
+.logo-night { display: none; }
+body.mode-night .logo-day { display: none; }
+body.mode-night .logo-night {
+  display: block;
   filter: drop-shadow(0 3px 14px rgba(94, 194, 206, 0.25));
 }
 
