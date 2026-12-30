@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bons Ventos — Lagoa da Conceição</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="mode-day">
+  <div class="app">
+    <aside class="panel">
+      <header class="brand">
+        <img src="assets/logo_bons_ventos.png" alt="Bons Ventos" class="brand-logo" />
+        <div class="brand-copy">
+          <h1>Bons Ventos</h1>
+          <p class="place">Lagoa da Conceição · Floripa</p>
+        </div>
+      </header>
+
+      <!-- Seletor simples Dia / Noite -->
+      <nav class="modes" aria-label="Ambiente">
+        <button class="mode-btn active" data-mode="day">
+          <span class="mode-icon">☀️</span>
+          <span>Dia</span>
+        </button>
+        <button class="mode-btn" data-mode="night">
+          <span class="mode-icon">🌙</span>
+          <span>Noite</span>
+        </button>
+      </nav>
+
+      <!-- Condições agora -->
+      <section class="weather-card">
+        <div class="status-badge" id="sailStatus">
+          <span class="status-dot"></span>
+          <span id="sailStatusText">Conferindo o vento...</span>
+        </div>
+
+        <div class="wind-hero">
+          <div class="wind-compass" aria-hidden="true">
+            <svg viewBox="0 0 100 100" class="compass-svg">
+              <circle cx="50" cy="50" r="44" class="c-ring" />
+              <circle cx="50" cy="50" r="37" class="c-ring-inner" />
+              <text x="50" y="14" class="c-lbl c-n">N</text>
+              <text x="50" y="93" class="c-lbl">S</text>
+              <text x="89" y="53" class="c-lbl">L</text>
+              <text x="11" y="53" class="c-lbl">O</text>
+              <g id="windArrowGroup" transform="rotate(0 50 50)">
+                <polygon points="50,20 56,52 50,46 44,52" class="c-arrow-head" />
+                <polygon points="50,80 54,52 50,56 46,52" class="c-arrow-tail" />
+              </g>
+              <circle cx="50" cy="50" r="3.8" class="c-pin" />
+            </svg>
+          </div>
+          <div class="wind-metrics">
+            <div class="wind-speed-row">
+              <span class="wind-speed" id="windSpeed">--</span>
+              <span class="wind-unit">kt</span>
+            </div>
+            <div class="wind-dir" id="windDir">Vento de --</div>
+            <div class="wind-gust" id="windGust">Rajadas: -- kt</div>
+          </div>
+        </div>
+
+        <div class="mini-stats">
+          <div class="mini-stat">
+            <span class="ms-lbl">Temp.</span>
+            <span class="ms-val" id="tempVal">--°C</span>
+          </div>
+          <div class="mini-stat" id="midStat">
+            <span class="ms-lbl" id="midStatLbl">UV</span>
+            <span class="ms-val" id="midStatVal">--</span>
+          </div>
+          <div class="mini-stat">
+            <span class="ms-lbl">Pôr do sol</span>
+            <span class="ms-val" id="sunsetVal">--:--</span>
+          </div>
+        </div>
+
+        <p class="local-tip" id="localTip">Acompanhando direção do vento na Lagoa...</p>
+
+        <div class="hourly-wrap">
+          <div class="hourly-title" id="hourlyTitle">Horários de dia</div>
+          <div class="hourly-strip" id="hourlyStrip">
+            <div class="hour-item muted">Carregando...</div>
+          </div>
+        </div>
+
+        <div class="ext-links">
+          <a href="https://www.windguru.cz/int/index.php?sc=48628" target="_blank" rel="noopener" class="wg-link">
+            Windguru ↗
+          </a>
+          <span class="ext-sep">·</span>
+          <a href="https://balneabilidade.ima.sc.gov.br/" target="_blank" rel="noopener" class="wg-link">
+            Balneabilidade (IMA) ↗
+          </a>
+        </div>
+      </section>
+
+      <div class="panel-footer">
+        <a href="https://wa.me/5521995133446?text=Ol%C3%A1!%20Vi%20as%20condi%C3%A7%C3%B5es%20da%20Lagoa%20no%20site%20e%20gostaria%20de%20agendar%20uma%20aula%20ou%20passeio." target="_blank" rel="noopener" class="cta-wa">
+          Agendar aula ou passeio
+        </a>
+        <div class="credits">
+          Fonte: Prefeitura de Florianópolis
+        </div>
+      </div>
+    </aside>
+
+    <main class="map-wrap">
+      <div id="map"></div>
+      <canvas id="windCanvas" aria-hidden="true"></canvas>
+
+      <!-- Ações discretas no canto superior direito -->
+      <div class="map-actions">
+        <a href="https://maaxcam.com.br/camera/rendeiras---lagoa-da-conceicao" target="_blank" rel="noopener" class="cam-pill" title="Abrir câmera ao vivo das Rendeiras — Lagoa da Conceição (Maaxcam)">
+          <span class="cam-dot"></span>
+          <span>Lagoa ao vivo ↗</span>
+        </a>
+        <button class="radar-toggle active" id="waterToggle" type="button" title="Mostrar ou ocultar pontos de balneabilidade (IMA)">
+          <span class="water-dot"></span>
+          <span id="waterToggleLabel">Água · 6/8</span>
+        </button>
+        <button class="radar-toggle" id="radarToggle" type="button" title="Mostrar ou ocultar radar de chuva ao vivo">
+          <span class="radar-dot"></span>
+          <span>Radar de chuva</span>
+        </button>
+      </div>
+
+      <!-- Legenda minimalista Raso -> Fundo + balneabilidade -->
+      <div class="depth-bar" aria-hidden="true">
+        <div class="depth-labels">
+          <span>Raso</span>
+          <span>Fundo (~8 m)</span>
+        </div>
+        <div class="depth-gradient"></div>
+        <div class="water-legend" id="waterLegend">
+          <span><i class="wl-dot wl-ok"></i>Próprio</span>
+          <span><i class="wl-dot wl-bad"></i>Impróprio</span>
+          <span><i class="wl-dot wl-off"></i>Suspenso</span>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="data/layers.js"></script>
+  <script src="data/night_bounds.js"></script>
+  <script src="data/balneabilidade.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
